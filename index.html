@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Corrigé Interactif - École Dollard</title>
+    <!-- Polices adaptées aux enfants -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        display: ['Fredoka', 'sans-serif'],
+                        body: ['Nunito', 'sans-serif'],
+                    },
+                    colors: {
+                        'edu-blue': '#3B82F6',
+                        'edu-green': '#10B981',
+                        'edu-yellow': '#FBBF24',
+                        'edu-red': '#EF4444',
+                        'edu-purple': '#8B5CF6',
+                        'edu-pink': '#EC4899',
+                    },
+                    animation: {
+                        'bounce-slight': 'bounceSlight 2s infinite',
+                        'pop-in': 'popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards',
+                        'float': 'float 3s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        bounceSlight: {
+                            '0%, 100%': { transform: 'translateY(-5%)' },
+                            '50%': { transform: 'translateY(0)' },
+                        },
+                        popIn: {
+                            '0%': { transform: 'scale(0.8)', opacity: '0' },
+                            '100%': { transform: 'scale(1)', opacity: '1' },
+                        },
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0px)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <!-- Babel (Version épinglée pour stabilité) -->
+    <script src="https://unpkg.com/@babel/standalone@7.23.6/babel.min.js"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        body { background-color: #F0F9FF; background-image: radial-gradient(#DBEAFE 2px, transparent 2px); background-size: 30px 30px; }
+        .tab-btn { transition: all 0.2s; }
+        .tab-btn.active { transform: scale(1.05); box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1); z-index: 10; }
+        .confetti { position: absolute; width: 10px; height: 10px; z-index: 50; animation: fall 3s linear forwards; }
+        @keyframes fall { to { transform: translateY(100vh) rotate(720deg); opacity: 0; } }
+        /* Scrollbar styling */
+        ::-webkit-scrollbar { width: 12px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb { background: #8B5CF6; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: #6D28D9; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // --- DONNÉES DE L'ÉVALUATION (Strictement basées sur le document) ---
+        const evaluationData = [
+            // PARTIE 1
+            {
+                id: "P1-1", category: "Partie 1 : Dictée", title: "1. Nombres dictés",
+                mission: "Écris, en chiffres, les nombres qui te sont dictés.",
+                sais: "J'écoute la valeur de position de chaque chiffre (centaines, unités de mille...).",
+                strategie: "Je place chaque chiffre dans la bonne colonne (UM, C, D, U). Si je n'entends pas une position, j'y place un zéro.",
+                demarche: <div>A) Huit cent quarante-cinq<br/>B) Trois mille vingt-et-un<br/>C) Neuf mille huit cent quatre</div>,
+                reponse: <div className="text-3xl font-bold text-edu-blue flex flex-col gap-4"><span>A) 845</span><span>B) 3 021</span><span>C) 9 804</span></div>,
+                astuce: "Attention : 'vingt-et-un' s'écrit avec un 0 aux centaines pour faire 3021 !"
+            },
+            {
+                id: "P1-2", category: "Partie 1 : Dictée", title: "2. Fractions dictées",
+                mission: "Écris, en chiffres, les fractions qui te sont dictées.",
+                sais: "Une fraction a un numérateur (en haut) et un dénominateur (en bas).",
+                strategie: "Le premier mot entendu va en haut. Le deuxième mot (demi, tiers, quart) va en bas.",
+                demarche: <div>A) Trois quarts<br/>B) Un demi<br/>C) Deux tiers</div>,
+                reponse: <div className="text-3xl font-bold text-edu-green flex justify-around mt-4"><span>A) 3/4</span><span>B) 1/2</span><span>C) 2/3</span></div>,
+                visual: "fractionsDict"
+            },
+            {
+                id: "P1-3", category: "Partie 1 : Calcul mental", title: "3. Additions / Soustractions",
+                mission: "Écris les résultats des opérations demandées mentalement.",
+                sais: "Je dois faire des calculs dans ma tête sans poser l'opération sur papier.",
+                strategie: "Je décompose les nombres (ex: 43 + 26 devient 40+20 et 3+6).",
+                demarche: <div>A) 43 + 26<br/>B) 85 - 32<br/>C) 58 + 29<br/><span className="italic text-gray-500">*Ou choix D : 74 - 28</span></div>,
+                reponse: <div className="text-3xl font-bold text-edu-purple flex flex-col gap-2"><span>A) 69</span><span>B) 53</span><span>C) 87</span><span>(D = 46)</span></div>
+            },
+            {
+                id: "P1-4", category: "Partie 1 : Calcul mental", title: "4. Multiplications",
+                mission: "Écris les résultats des multiplications demandées.",
+                sais: "Je dois connaître mes tables de multiplication.",
+                strategie: "Je récite mes tables de 3, 4, 5 et 6.",
+                demarche: <div>A) 4 x 6<br/>B) 5 x 3<br/>C) 6 x 6</div>,
+                reponse: <div className="text-3xl font-bold text-edu-yellow flex flex-col gap-2"><span>A) 24</span><span>B) 15</span><span>C) 36</span></div>
+            },
+            // PARTIE 2
+            {
+                id: "P2-1", category: "Partie 2 : Concepts", title: "Q1. Arrondir le nombre",
+                mission: "Arrondis le nombre 3856 selon ce qui est demandé.",
+                sais: "Je dois arrondir : a) à la dizaine, b) à la centaine, c) à l'unité de mille.",
+                strategie: "Je regarde le chiffre juste à droite de la position demandée. Si c'est 5 ou plus, j'arrondis vers le haut (+1). Sinon, je garde le même chiffre.",
+                demarche: <div>Dizaine près : Je regarde les unités (6). J'arrondis à la hausse.<br/>Centaine près : Je regarde les dizaines (5). J'arrondis à la hausse.<br/>Unité de mille : Je regarde les centaines (8). J'arrondis à la hausse.</div>,
+                reponse: <div className="text-3xl font-bold text-edu-blue flex flex-col gap-2"><span>a) Dizaine près : 3860</span><span>b) Centaine près : 3900</span><span>c) Unité de mille près : 4000</span></div>
+            },
+            {
+                id: "P2-2", category: "Partie 2 : Concepts", title: "Q2. Trouver le nombre représenté",
+                mission: "Trouve le nombre représenté par le matériel de base 10.",
+                sais: "Je vois de grands cubes (unités de mille) et des petits cubes (unités).",
+                strategie: "Je compte combien j'ai de chaque bloc. Attention aux positions vides (centaines et dizaines) !",
+                demarche: <div>Je compte 4 blocs de 1000.<br/>Je ne vois aucune centaine (0) et aucune dizaine (0).<br/>Je compte 2 petits cubes de 1.</div>,
+                reponse: <div className="text-4xl font-bold text-edu-pink">4002</div>,
+                visual: "base10",
+                astuce: "N'oublie pas d'insérer les zéros aux positions vides (centaines et dizaines)."
+            },
+            {
+                id: "P2-3", category: "Partie 2 : Opérations", title: "Q3. Résous les opérations",
+                mission: "Calcule le résultat final de chaque opération posée.",
+                sais: "J'ai des multiplications et des soustractions avec de grands nombres.",
+                strategie: "Je fais attention aux retenues et à l'alignement des colonnes.",
+                demarche: <div>a) 403 x 7<br/>b) 780 - 248<br/>c) 845 x 4<br/>d) 1065 - 138</div>,
+                reponse: <div className="grid grid-cols-2 gap-4 text-2xl font-bold text-edu-blue"><span>A) 2 821</span><span>B) 532</span><span>C) 3 380</span><span>D) 927</span></div>
+            },
+            {
+                id: "P2-4", category: "Partie 2 : Concepts", title: "Q4. Nombres premiers et carrés",
+                mission: "Identifie les nombres premiers et les nombres carrés parmi les choix.",
+                sais: "Un nombre premier n'a que deux diviseurs (1 et lui-même). Un nombre carré est le résultat d'un nombre multiplié par lui-même.",
+                strategie: "Je teste la divisibilité de chaque nombre pour les premiers. Je cherche les racines pour les carrés.",
+                demarche: <div>11 et 43 ne se divisent que par 1 et eux-mêmes.<br/>4 est (2x2) et 49 est (7x7).<br/>2 est le seul nombre pair qui est premier.</div>,
+                reponse: <div className="text-xl font-bold text-edu-green">Nombres premiers : 11, 43, 2<br/>Nombres carrés : 4, 49</div>
+            },
+            {
+                id: "P2-5", category: "Partie 2 : Géométrie", title: "Q5. Identification des angles",
+                mission: "Identifie les types d'angles (A, B, C, D, E) de la figure comme obtus, aigus ou droits.",
+                sais: "Droit = 90 degrés (coin de carré). Aigu = plus petit que 90. Obtus = plus grand que 90.",
+                strategie: "J'observe la figure et je compare l'ouverture de chaque sommet avec une équerre virtuelle.",
+                demarche: <div>A et D sont très ouverts, plus qu'un coin de carré = Obtus.<br/>B forme un coin de carré parfait = Droit.<br/>C et E sont plus fermés = Aigus.</div>,
+                reponse: <div className="text-xl font-bold text-edu-purple">Angle obtus : A et D<br/>Angle aigu : C et E<br/>Angle droit : B</div>,
+                visual: "q5_polygon"
+            },
+            {
+                id: "P2-6", category: "Partie 2 : Choix Multiple", title: "Q6. Caractéristiques de la figure",
+                mission: "Trouve le bon énoncé qui décrit la figure de la question 6.",
+                sais: "Convexe = aucun angle rentrant (les sommets pointent vers l'extérieur). Non convexe = possède un 'creux'. Perpendiculaire = forme un angle droit.",
+                strategie: "J'analyse la figure. Elle a 4 côtés (quadrilatère). Elle a un 'creux' vers l'intérieur. Je vérifie aussi les angles avec une équerre virtuelle.",
+                demarche: <div>La figure a un creux, elle est donc NON CONVEXE.<br/>La pointe du bas forme un angle droit (90 degrés), ce qui signifie qu'elle a DEUX côtés perpendiculaires.<br/>L'énoncé C décrit parfaitement cela.</div>,
+                reponse: <div className="text-4xl font-bold text-edu-red">Réponse : C</div>,
+                visual: "q6_polygon"
+            },
+            {
+                id: "P2-7", category: "Partie 2 : Choix Multiple", title: "Q7. Représentation de fraction",
+                mission: "Détermine la lettre qui illustre une partie colorée représentant 3/4.",
+                sais: "3/4 signifie que si je coupe un tout en 4 parties égales, je dois en colorier 3.",
+                strategie: "J'examine chaque image. Je compte le nombre de parties coloriées sur le nombre total de parties, puis je simplifie si nécessaire.",
+                demarche: <div>L'image C montre un cercle coupé en 4 parties égales, avec 3 parties coloriées en orange. C'est exactement 3/4.</div>,
+                reponse: <div className="text-4xl font-bold text-edu-red">Réponse : C</div>,
+                visual: "q7_fractions"
+            },
+            {
+                id: "P2-8", category: "Partie 2 : Algèbre", title: "Q8. Termes manquants",
+                mission: "Trouve le nombre qui manque dans l'équation.",
+                sais: "Je connais le résultat et un des termes. Je dois trouver l'autre terme.",
+                strategie: "J'utilise l'opération inverse ! L'inverse de l'addition est la soustraction. L'inverse de la soustraction est l'addition ou la soustraction selon la place de l'inconnu.",
+                demarche: <div>a) 2 142 + ___ = 2 976 (Je fais 2976 - 2142)<br/>b) 4 552 - ___ = 1 342 (Je fais 4552 - 1342)</div>,
+                reponse: <div className="text-2xl font-bold text-edu-blue flex flex-col gap-2"><span>a) 834 (car 2142 + 834 = 2976)</span><span>b) 3 210 (car 4552 - 3210 = 1342)</span></div>
+            },
+            {
+                id: "P2-9", category: "Partie 2 : Suites", title: "Q9. Régularités",
+                mission: "Trouve la règle de la suite numérique et complète-la.",
+                sais: "Les nombres montent et descendent selon un motif répétitif.",
+                strategie: "Je calcule la différence (le bond) entre le 1er et le 2e nombre, puis entre le 2e et le 3e pour trouver la règle.",
+                demarche: <div>La règle trouvée est un bond de + 13, suivi d'un bond de - 7.</div>,
+                reponse: <div className="text-2xl font-bold text-edu-green">Réponse correcte : d)<br/>252, 245, 258</div>
+            },
+            {
+                id: "P2-10", category: "Partie 2 : Choix Multiple", title: "Q10. Sens de l'opération",
+                mission: "Trouver la bonne expression mathématique pour la situation.",
+                sais: "Louis en a 8 de PLUS qu'un autre. Je cherche l'autre.",
+                strategie: "Si Louis en a PLUS, cela veut dire que l'autre personne en a MOINS. Je dois donc faire une soustraction pour trouver la quantité de l'autre personne.",
+                demarche: "On part du total de Louis (14) et on enlève la différence (8).",
+                reponse: <div className="text-3xl font-bold text-edu-purple">b) 14 - 8</div>,
+                astuce: "Les mots 'de plus' ne veulent pas toujours dire de faire un '+'. Il faut lire à qui on compare !"
+            },
+            {
+                id: "P2-11", category: "Partie 2 : Choix Multiple", title: "Q11. Qui suis-je ?",
+                mission: "Trouve le nombre mystère à partir des indices.",
+                sais: "Indices : Nombre carré, Nombre impair, La somme de ses chiffres = 13.",
+                strategie: "Je teste chaque condition avec le choix de réponse 49.",
+                demarche: <div>1) Est-ce un carré ? Oui, 7x7 = 49.<br/>2) Est-ce impair ? Oui, termine par 9.<br/>3) Somme des chiffres ? 4 + 9 = 13.</div>,
+                reponse: <div className="text-4xl font-bold text-edu-yellow">b) 49</div>
+            },
+            {
+                id: "P2-12", category: "Partie 2 : Choix Multiple", title: "Q12. Polygones et côtés parallèles",
+                mission: "Trouve le polygone convexe possédant DEUX paires de côtés parallèles.",
+                sais: "Convexe = aucun creux. Parallèles = lignes qui ne se croisent jamais (comme des rails de train).",
+                strategie: "J'élimine les figures non convexes. Ensuite, je compte les paires de côtés parallèles pour chaque figure restante.",
+                demarche: <div>A) Le trapèze a seulement 1 paire.<br/>B) Le parallélogramme a 2 paires (haut/bas et gauche/droite).<br/>C) Le triangle n'a aucune paire.<br/>D) Le chevron est non convexe.</div>,
+                reponse: <div className="text-4xl font-bold text-edu-red">Réponse : B</div>,
+                visual: "q12_polygones"
+            },
+            {
+                id: "P2-13", category: "Partie 2 : Classement", title: "Q13. Ordre décroissant",
+                mission: "Place les nombres en ordre décroissant.",
+                sais: "Décroissant veut dire 'du plus grand au plus petit' (comme quelqu'un qui descend des escaliers).",
+                strategie: "Je cherche d'abord le plus grand nombre en comparant les centaines, puis les dizaines.",
+                demarche: "Le plus grand est 856. Le suivant est dans les 700 (738), puis 600, etc.",
+                reponse: <div className="text-2xl font-bold text-edu-blue">b) 856 - 738 - 654 - 534 - 465 - 453 - 387 - 345</div>
+            },
+            {
+                id: "P2-14", category: "Partie 2 : Concepts", title: "Q14. Décomposition",
+                mission: "Trouve la bonne décomposition du nombre 45 632.",
+                sais: "Je dois séparer le nombre selon la valeur de position de ses chiffres.",
+                strategie: "Je lis chaque position : 4 dizaines de mille, 5 unités de mille... Attention aux regroupements parfois utilisés dans les choix !",
+                demarche: <div>Le 4 est à la position des dizaines de mille.<br/>Le 5 est aux unités de mille.<br/>Il y a 6 centaines et 3 dizaines (qui peuvent se dire '63 dizaines').<br/>Et 2 unités.</div>,
+                reponse: <div className="text-xl font-bold text-edu-green">d) 4 dizaines de mille + 5 unités de mille + 63 dizaines + 2 unités</div>
+            },
+            {
+                id: "P2-15", category: "Partie 2 : Fractions", title: "Q15. Fraction équivalente",
+                mission: "Trouve la fraction équivalente à 2/3.",
+                sais: "Des fractions équivalentes représentent la même portion d'un tout, même si elles sont coupées en plus de morceaux.",
+                strategie: "Je dois multiplier ou diviser le numérateur (en haut) ET le dénominateur (en bas) par le MÊME nombre.",
+                demarche: "Si je multiplie 2 par 3, j'obtiens 6. Si je multiplie 3 par 3, j'obtiens 9. Donc 2/3 = 6/9.",
+                reponse: <div className="text-4xl font-bold text-edu-purple">d) 6/9</div>,
+                visual: "fractionEquiv"
+            },
+            {
+                id: "P2-16", category: "Partie 2 : Encadrement", title: "Q16. Encadrement",
+                mission: "Trouve le nombre qui peut se placer entre les deux symboles : 2 395 < ... < 2 410.",
+                sais: "Le symbole < veut dire 'est plus petit que'. Donc je cherche un nombre plus grand que 2395, mais plus petit que 2410.",
+                strategie: "Je regarde mes choix et j'élimine ceux qui sont en dehors de cette zone.",
+                demarche: "2385 est trop petit. 2411 et 2495 sont trop grands. Il ne reste que 2399 qui se trouve bien entre les deux.",
+                reponse: <div className="text-4xl font-bold text-edu-yellow">b) 2 399</div>
+            },
+            // SECTION 2 : SITUATIONS-PROBLÈMES
+            {
+                id: "S2-17", category: "Section 2 : Situations-Problèmes", title: "Q17. Le bon de commande du fleuriste",
+                mission: "Trouver le coût total pour l'achat de 68 fleurs à 4$ l'unité ET 45 fleurs à 6$ l'unité.",
+                sais: <ul><li>Il y a deux sortes de fleurs différentes.</li><li>Sorte 1 : 68 fleurs qui coûtent 4$ CHACUNE.</li><li>Sorte 2 : 45 fleurs qui coûtent 6$ CHACUNE.</li></ul>,
+                strategie: <ol className="list-decimal pl-5"><li>Calculer le prix total de la première sorte de fleurs (multiplication).</li><li>Calculer le prix total de la deuxième sorte de fleurs (multiplication).</li><li>Faire l'addition des deux factures partielles pour avoir le total.</li></ol>,
+                demarche: <div><span className="font-bold text-edu-blue">Étape 1 : Coût de la 1ère sorte</span><br/>68 x 4$ = 272$<br/><br/><span className="font-bold text-edu-blue">Étape 2 : Coût de la 2ème sorte</span><br/>45 x 6$ = 270$<br/><br/><span className="font-bold text-edu-blue">Étape 3 : Addition finale</span><br/>272$ + 270$ = 542$</div>,
+                reponse: <div className="text-3xl font-bold text-edu-pink">Le coût total de la commande est de 542 $.</div>,
+                astuce: "⚠️ Obstacle fréquent : Ne tombe pas dans le piège d'additionner le nombre de fleurs (68+45) avant de calculer leur prix !"
+            },
+            {
+                id: "S2-18", category: "Section 2 : Situations-Problèmes", title: "Q18. Les achats d'Halloween de Marie",
+                mission: "Trouver combien Marie dépense en tout pour l'Halloween.",
+                sais: <ul><li>Monstre : 37$</li><li>Sorcière : 77$</li><li>Citrouille : 28$</li><li>Banderole : 112$</li></ul>,
+                strategie: "C'est un problème additif (trouver un TOUT à partir de plusieurs PARTIES). Je dois aligner correctement mes chiffres selon leur valeur de position et additionner tous les prix.",
+                demarche: <div>37 + 77 + 28 + 112 = ...<br/><br/><span className="text-gray-600 italic">Méthode de regroupement :</span><br/>37 + 77 = 114<br/>28 + 112 = 140<br/>114 + 140 = 254</div>,
+                reponse: <div className="text-3xl font-bold text-edu-green">Marie dépense 254 $ pour ses achats.</div>,
+                astuce: "⚠️ Attention à l'alignement spatial ! Le '1' des centaines dans 112 doit être dans une colonne à part à gauche."
+            },
+            {
+                id: "S2-19", category: "Section 2 : Concepts", title: "Q19. Fractions > 1/2",
+                mission: "Trouver l'ensemble qui contient SEULEMENT des fractions plus grandes que la moitié (1/2).",
+                sais: "Pour qu'une fraction soit plus grande que la moitié, son numérateur (en haut) doit être plus grand que la moitié de son dénominateur (en bas).",
+                strategie: "Je vérifie chaque fraction du choix de réponse. Par exemple pour 7/10, la moitié de 10 est 5. Comme 7 est plus grand que 5, 7/10 est plus grand que 1/2.",
+                demarche: "L'ensemble où TOUTES les fractions respectent cette règle est le choix B.",
+                reponse: <div className="text-2xl font-bold text-edu-blue">b) 7/10 - 3/4 - 75/100 - 4/5 - 2/3</div>
+            },
+            {
+                id: "S2-20", category: "Section 2 : Géométrie", title: "Q20. Droites",
+                mission: "Identifier l'énoncé vrai concernant les droites illustrées.",
+                sais: "Des droites parallèles ne se croiseront jamais, comme les rails d'un train. Des droites perpendiculaires se croisent en formant un '+'.",
+                strategie: "J'observe la distance entre la droite 1 et la droite 3. La distance reste toujours la même, donc elles sont parallèles.",
+                demarche: "J'analyse les options et je vois que la relation parallèle s'applique aux droites 1 et 3.",
+                reponse: <div className="text-2xl font-bold text-edu-purple">C) La droite 3 est parallèle à la droite 1.</div>,
+                visual: "paralleles"
+            }
+        ];
+
+        // --- COMPOSANTS VISUELS SVG ---
+        const VisuelsSVG = ({ type }) => {
+            if (type === "fractionsDict") {
+                return (
+                    <div className="flex justify-around items-center mt-6 p-4 bg-white rounded-xl shadow-inner border-2 border-gray-100">
+                        <div className="text-center">
+                            <svg width="100" height="100" viewBox="0 0 100 100">
+                                <circle cx="50" cy="50" r="45" fill="#f3f4f6" stroke="#3B82F6" strokeWidth="2"/>
+                                <path d="M 50 50 L 50 5 A 45 45 0 0 1 95 50 Z" fill="#3B82F6"/>
+                                <path d="M 50 50 L 95 50 A 45 45 0 0 1 50 95 Z" fill="#3B82F6"/>
+                                <path d="M 50 50 L 50 95 A 45 45 0 0 1 5 50 Z" fill="#3B82F6"/>
+                                <line x1="50" y1="5" x2="50" y2="95" stroke="white" strokeWidth="2"/>
+                                <line x1="5" y1="50" x2="95" y2="50" stroke="white" strokeWidth="2"/>
+                            </svg>
+                            <p className="mt-2 font-bold">3/4</p>
+                        </div>
+                        <div className="text-center">
+                            <svg width="100" height="100" viewBox="0 0 100 100">
+                                <circle cx="50" cy="50" r="45" fill="#f3f4f6" stroke="#10B981" strokeWidth="2"/>
+                                <path d="M 50 50 L 50 5 A 45 45 0 0 1 50 95 Z" fill="#10B981"/>
+                                <line x1="50" y1="5" x2="50" y2="95" stroke="white" strokeWidth="2"/>
+                            </svg>
+                            <p className="mt-2 font-bold">1/2</p>
+                        </div>
+                        <div className="text-center">
+                            <svg width="100" height="100" viewBox="0 0 100 100">
+                                <circle cx="50" cy="50" r="45" fill="#f3f4f6" stroke="#FBBF24" strokeWidth="2"/>
+                                <path d="M 50 50 L 50 5 A 45 45 0 1 1 11 27.5 Z" fill="#FBBF24"/>
+                                <line x1="50" y1="50" x2="50" y2="5" stroke="white" strokeWidth="2"/>
+                                <line x1="50" y1="50" x2="89" y2="72.5" stroke="white" strokeWidth="2"/>
+                                <line x1="50" y1="50" x2="11" y2="27.5" stroke="white" strokeWidth="2"/>
+                            </svg>
+                            <p className="mt-2 font-bold">2/3</p>
+                        </div>
+                    </div>
+                );
+            }
+            if (type === "base10") {
+                return (
+                    <div className="mt-6 flex flex-wrap gap-4 items-center justify-center p-6 bg-blue-50 rounded-xl shadow-inner border-2 border-blue-200">
+                        {/* 4 Cubes de 1000 */}
+                        <div className="flex gap-2">
+                            {[1,2,3,4].map(i => (
+                                <svg key={`mille-${i}`} width="60" height="60" viewBox="0 0 100 100" className="animate-pop-in" style={{animationDelay: `${i*0.1}s`}}>
+                                    <path d="M10,30 L50,10 L90,30 L90,70 L50,90 L10,70 Z" fill="#3B82F6" stroke="#1E40AF" strokeWidth="2"/>
+                                    <path d="M10,30 L50,50 L90,30" fill="none" stroke="#1E40AF" strokeWidth="2"/>
+                                    <path d="M50,50 L50,90" fill="none" stroke="#1E40AF" strokeWidth="2"/>
+                                    <text x="50" y="55" fontSize="20" fill="white" textAnchor="middle" fontWeight="bold">1000</text>
+                                </svg>
+                            ))}
+                        </div>
+                        <div className="w-4 h-full border-r-2 border-dashed border-gray-300 mx-2"></div>
+                        {/* 2 petits cubes de 1 */}
+                        <div className="flex gap-1 items-end h-[60px] pb-2">
+                            {[1,2].map(i => (
+                                <svg key={`un-${i}`} width="15" height="15" viewBox="0 0 20 20" className="animate-pop-in" style={{animationDelay: `0.5s`}}>
+                                    <rect x="2" y="2" width="16" height="16" fill="#FBBF24" stroke="#B45309" strokeWidth="2"/>
+                                </svg>
+                            ))}
+                        </div>
+                    </div>
+                );
+            }
+            if (type === "angles") {
+                return (
+                    <div className="mt-6 flex flex-wrap justify-around items-center p-6 bg-purple-50 rounded-xl shadow-inner border-2 border-purple-200">
+                        <div className="flex flex-col items-center">
+                            <svg width="80" height="80" viewBox="0 0 100 100">
+                                <path d="M 90 90 L 10 90 L 30 20" fill="none" stroke="#EF4444" strokeWidth="4" strokeLinejoin="round" strokeLinecap="round"/>
+                                <path d="M 30 90 A 20 20 0 0 0 22 55" fill="none" stroke="#EF4444" strokeWidth="2"/>
+                            </svg>
+                            <span className="font-bold text-edu-red mt-2">A (Obtus)</span>
+                        </div>
+                        <div className="flex flex-col items-center">
+                            <svg width="80" height="80" viewBox="0 0 100 100">
+                                <path d="M 10 10 L 10 90 L 90 90" fill="none" stroke="#3B82F6" strokeWidth="4" strokeLinejoin="round" strokeLinecap="round"/>
+                                <rect x="10" y="70" width="20" height="20" fill="none" stroke="#3B82F6" strokeWidth="2"/>
+                            </svg>
+                            <span className="font-bold text-edu-blue mt-2">B (Droit)</span>
+                        </div>
+                        <div className="flex flex-col items-center">
+                            <svg width="80" height="80" viewBox="0 0 100 100">
+                                <path d="M 90 90 L 10 90 L 60 40" fill="none" stroke="#10B981" strokeWidth="4" strokeLinejoin="round" strokeLinecap="round"/>
+                                <path d="M 30 90 A 20 20 0 0 0 28 72" fill="none" stroke="#10B981" strokeWidth="2"/>
+                            </svg>
+                            <span className="font-bold text-edu-green mt-2">C (Aigu)</span>
+                        </div>
+                    </div>
+                );
+            }
+            if (type === "q5_polygon") {
+                return (
+                    <div className="mt-6 flex justify-center p-6 bg-purple-50 rounded-xl shadow-inner border-2 border-purple-200">
+                        <svg width="300" height="200" viewBox="0 0 160 120" className="animate-pop-in">
+                            <polygon points="20,100 50,20 100,20 100,60 140,30 110,100" fill="#E0F2FE" stroke="#1E3A8A" strokeWidth="3" strokeLinejoin="round"/>
+                            <path d="M 35,100 A 15,15 0 0,0 26,84" fill="none" stroke="#10B981" strokeWidth="2"/>
+                            <text x="6" y="110" fontSize="14" fontWeight="bold" fill="#1E3A8A">E</text>
+                            <path d="M 44.5,35 A 15,15 0 0,1 65,20" fill="none" stroke="#EF4444" strokeWidth="2"/>
+                            <text x="35" y="15" fontSize="14" fontWeight="bold" fill="#1E3A8A">A</text>
+                            <rect x="85" y="20" width="15" height="15" fill="none" stroke="#3B82F6" strokeWidth="2"/>
+                            <text x="105" y="15" fontSize="14" fontWeight="bold" fill="#1E3A8A">B</text>
+                            <path d="M 128,39 A 15,15 0 0,0 132,48" fill="none" stroke="#10B981" strokeWidth="2"/>
+                            <text x="148" y="25" fontSize="14" fontWeight="bold" fill="#1E3A8A">C</text>
+                            <path d="M 116,86 A 15,15 0 0,1 95,100" fill="none" stroke="#EF4444" strokeWidth="2"/>
+                            <text x="115" y="115" fontSize="14" fontWeight="bold" fill="#1E3A8A">D</text>
+                        </svg>
+                    </div>
+                );
+            }
+            if (type === "q6_polygon") {
+                return (
+                    <div className="mt-6 flex justify-center p-6 bg-red-50 rounded-xl shadow-inner border-2 border-red-200">
+                        <svg width="200" height="150" viewBox="0 0 160 120" className="animate-pop-in">
+                            <polygon points="20,40 70,90 140,20 70,50" fill="none" stroke="#374151" strokeWidth="3" strokeLinejoin="round"/>
+                        </svg>
+                    </div>
+                );
+            }
+            if (type === "q7_fractions") {
+                return (
+                    <div className="mt-6 grid grid-cols-2 gap-6 p-6 bg-yellow-50 rounded-xl shadow-inner border-2 border-yellow-200">
+                        <div className="flex flex-col items-center bg-white p-4 rounded-lg shadow">
+                            <span className="font-bold text-lg mb-2">A)</span>
+                            <svg width="120" height="90" viewBox="0 0 120 90">
+                                {[0,1,2,3].map(col => [0,1,2].map(row => {
+                                    const isBlack = (col + row) % 2 === 0 || col === 0;
+                                    return (
+                                        <path key={`h-${col}-${row}`} 
+                                            d="M10,15 A5,5 0 0,1 15,10 A5,5 0 0,1 20,15 Q20,20 15,25 Q10,20 10,15 Z" 
+                                            transform={`translate(${col * 25 + 5}, ${row * 25 + 5}) scale(1)`}
+                                            fill={isBlack ? "#1F2937" : "white"} 
+                                            stroke="#1F2937" strokeWidth="1.5"
+                                        />
+                                    )
+                                }))}
+                            </svg>
+                        </div>
+                        <div className="flex flex-col items-center bg-white p-4 rounded-lg shadow">
+                            <span className="font-bold text-lg mb-2">B)</span>
+                            <svg width="120" height="90" viewBox="0 0 120 90" className="mt-4">
+                                <line x1="10" y1="45" x2="110" y2="45" stroke="black" strokeWidth="2"/>
+                                {[0,2,4,6,8].map((val, i) => (
+                                    <g key={`tick-${val}`}>
+                                        <line x1={10 + i * 25} y1="40" x2={10 + i * 25} y2="50" stroke="black" strokeWidth="2"/>
+                                        <text x={10 + i * 25} y="65" fontSize="12" textAnchor="middle" fontWeight="bold">{val}</text>
+                                    </g>
+                                ))}
+                                <circle cx="85" cy="45" r="5" fill="#EF4444" />
+                            </svg>
+                        </div>
+                        <div className="flex flex-col items-center bg-white p-4 rounded-lg shadow border-4 border-green-400">
+                            <span className="font-bold text-lg mb-2 text-green-600">C) 3/4</span>
+                            <svg width="80" height="80" viewBox="0 0 100 100">
+                                <circle cx="50" cy="50" r="45" fill="white" stroke="black" strokeWidth="3"/>
+                                <path d="M 50 50 L 50 5 A 45 45 0 1 1 5 50 Z" fill="#F97316" stroke="black" strokeWidth="3"/>
+                            </svg>
+                        </div>
+                        <div className="flex flex-col items-center bg-white p-4 rounded-lg shadow">
+                            <span className="font-bold text-lg mb-2">D)</span>
+                            <svg width="80" height="80" viewBox="0 0 100 100">
+                                <circle cx="50" cy="50" r="45" fill="white" stroke="black" strokeWidth="3"/>
+                                <path d="M 50 50 L 50 5 A 45 45 0 0 1 95 50 Z" fill="#F97316" stroke="black" strokeWidth="3"/>
+                                <line x1="50" y1="5" x2="50" y2="95" stroke="black" strokeWidth="3"/>
+                                <line x1="5" y1="50" x2="95" y2="50" stroke="black" strokeWidth="3"/>
+                            </svg>
+                        </div>
+                    </div>
+                );
+            }
+            if (type === "q12_polygones") {
+                return (
+                    <div className="mt-6 grid grid-cols-2 gap-6 p-6 bg-red-50 rounded-xl shadow-inner border-2 border-red-200">
+                        <div className="flex flex-col items-center bg-white p-4 rounded-lg shadow">
+                            <span className="font-bold text-sm mb-2 text-gray-500">A) Trapèze</span>
+                            <svg width="100" height="60" viewBox="0 0 100 60">
+                                <polygon points="30,10 70,10 90,50 10,50" fill="#E2E8F0" stroke="#1E293B" strokeWidth="2"/>
+                            </svg>
+                        </div>
+                        <div className="flex flex-col items-center bg-white p-4 rounded-lg shadow border-4 border-green-400">
+                            <span className="font-bold text-sm mb-2 text-green-600">B) Parallélogramme</span>
+                            <svg width="100" height="60" viewBox="0 0 100 60">
+                                <polygon points="30,10 90,10 70,50 10,50" fill="#BBF7D0" stroke="#166534" strokeWidth="2"/>
+                            </svg>
+                        </div>
+                        <div className="flex flex-col items-center bg-white p-4 rounded-lg shadow">
+                            <span className="font-bold text-sm mb-2 text-gray-500">C) Triangle rectangle</span>
+                            <svg width="100" height="60" viewBox="0 0 100 60">
+                                <polygon points="20,10 20,50 80,50" fill="#E2E8F0" stroke="#1E293B" strokeWidth="2"/>
+                            </svg>
+                        </div>
+                        <div className="flex flex-col items-center bg-white p-4 rounded-lg shadow">
+                            <span className="font-bold text-sm mb-2 text-gray-500">D) Polygone non convexe</span>
+                            <svg width="100" height="60" viewBox="0 0 100 60">
+                                <polygon points="10,10 90,30 10,50 40,30" fill="#E2E8F0" stroke="#1E293B" strokeWidth="2"/>
+                            </svg>
+                        </div>
+                    </div>
+                );
+            }
+            if (type === "fractionEquiv") {
+                return (
+                    <div className="flex flex-col items-center justify-center mt-6 p-4 bg-yellow-50 rounded-xl shadow-inner border-2 border-yellow-200 gap-6">
+                        <div className="flex items-center gap-4">
+                            <div className="text-center font-bold text-xl mb-2">2/3</div>
+                            <svg width="150" height="50" viewBox="0 0 150 50">
+                                <rect x="0" y="0" width="50" height="50" fill="#FBBF24" stroke="black" strokeWidth="2"/>
+                                <rect x="50" y="0" width="50" height="50" fill="#FBBF24" stroke="black" strokeWidth="2"/>
+                                <rect x="100" y="0" width="50" height="50" fill="white" stroke="black" strokeWidth="2"/>
+                            </svg>
+                        </div>
+                        <div className="text-2xl font-bold text-gray-400">=</div>
+                        <div className="flex items-center gap-4">
+                            <div className="text-center font-bold text-xl mb-2">6/9</div>
+                            <svg width="150" height="50" viewBox="0 0 150 50">
+                                {/* Division en 9 avec 6 coloriés */}
+                                <rect x="0" y="0" width="16.6" height="50" fill="#8B5CF6" stroke="black" strokeWidth="1"/>
+                                <rect x="16.6" y="0" width="16.6" height="50" fill="#8B5CF6" stroke="black" strokeWidth="1"/>
+                                <rect x="33.2" y="0" width="16.8" height="50" fill="#8B5CF6" stroke="black" strokeWidth="1"/>
+                                <rect x="50" y="0" width="16.6" height="50" fill="#8B5CF6" stroke="black" strokeWidth="1"/>
+                                <rect x="66.6" y="0" width="16.6" height="50" fill="#8B5CF6" stroke="black" strokeWidth="1"/>
+                                <rect x="83.2" y="0" width="16.8" height="50" fill="#8B5CF6" stroke="black" strokeWidth="1"/>
+                                <rect x="100" y="0" width="16.6" height="50" fill="white" stroke="black" strokeWidth="1"/>
+                                <rect x="116.6" y="0" width="16.6" height="50" fill="white" stroke="black" strokeWidth="1"/>
+                                <rect x="133.2" y="0" width="16.8" height="50" fill="white" stroke="black" strokeWidth="1"/>
+                                {/* Contour général identique */}
+                                <rect x="0" y="0" width="150" height="50" fill="none" stroke="black" strokeWidth="3"/>
+                            </svg>
+                        </div>
+                    </div>
+                );
+            }
+            if (type === "paralleles") {
+                return (
+                    <div className="mt-6 flex justify-center p-6 bg-white rounded-xl shadow-inner border-2 border-gray-200 relative overflow-hidden">
+                        <svg width="300" height="150" viewBox="0 0 300 150">
+                            {/* Droite 1 */}
+                            <line x1="20" y1="40" x2="280" y2="40" stroke="#3B82F6" strokeWidth="4" strokeLinecap="round" />
+                            <text x="285" y="45" fill="#3B82F6" fontWeight="bold">1</text>
+                            {/* Droite 3 */}
+                            <line x1="20" y1="110" x2="280" y2="110" stroke="#10B981" strokeWidth="4" strokeLinecap="round" />
+                            <text x="285" y="115" fill="#10B981" fontWeight="bold">3</text>
+                            {/* Droite 2 (sécante) */}
+                            <line x1="80" y1="10" x2="200" y2="140" stroke="#EF4444" strokeWidth="3" strokeLinecap="round" />
+                            <text x="205" y="140" fill="#EF4444" fontWeight="bold">2</text>
+                        </svg>
+                    </div>
+                );
+            }
+            return null;
+        };
+
+        // --- COMPOSANT CONFETTI ---
+        const Confetti = () => {
+            React.useEffect(() => {
+                const container = document.getElementById('confetti-container');
+                const colors = ['#3B82F6', '#10B981', '#FBBF24', '#EF4444', '#8B5CF6', '#EC4899'];
+                
+                for (let i = 0; i < 50; i++) {
+                    const conf = document.createElement('div');
+                    conf.className = 'confetti';
+                    conf.style.left = Math.random() * 100 + 'vw';
+                    conf.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                    conf.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                    conf.style.animationDelay = (Math.random() * 1) + 's';
+                    container.appendChild(conf);
+                }
+                
+                setTimeout(() => {
+                    if(container) container.innerHTML = '';
+                }, 4000);
+            }, []);
+
+            return <div id="confetti-container" className="fixed top-0 left-0 w-full h-full pointer-events-none overflow-hidden z-50"></div>;
+        };
+
+        // --- APPLICATION PRINCIPALE ---
+        const App = () => {
+            const [currentIndex, setCurrentIndex] = React.useState(0);
+            const [activeTab, setActiveTab] = React.useState(0);
+            const [showConfetti, setShowConfetti] = React.useState(false);
+
+            const q = evaluationData[currentIndex];
+
+            const tabs = [
+                { id: 0, title: "La mission", icon: "fa-bullseye", color: "bg-blue-500", light: "bg-blue-100", text: "text-blue-700" },
+                { id: 1, title: "Je sais / cherche", icon: "fa-magnifying-glass", color: "bg-yellow-500", light: "bg-yellow-100", text: "text-yellow-800" },
+                { id: 2, title: "Stratégie", icon: "fa-lightbulb", color: "bg-purple-500", light: "bg-purple-100", text: "text-purple-800" },
+                { id: 3, title: "Démarche", icon: "fa-pen-to-square", color: "bg-pink-500", light: "bg-pink-100", text: "text-pink-800" },
+                { id: 4, title: "Réponse", icon: "fa-check-circle", color: "bg-green-500", light: "bg-green-100", text: "text-green-800" }
+            ];
+
+            const handleTabClick = (id) => {
+                setActiveTab(id);
+                if (id === 4) {
+                    setShowConfetti(true);
+                    setTimeout(() => setShowConfetti(false), 4000);
+                }
+            };
+
+            const nextQuestion = () => {
+                if (currentIndex < evaluationData.length - 1) {
+                    setCurrentIndex(currentIndex + 1);
+                    setActiveTab(0);
+                }
+            };
+
+            const prevQuestion = () => {
+                if (currentIndex > 0) {
+                    setCurrentIndex(currentIndex - 1);
+                    setActiveTab(0);
+                }
+            };
+
+            return (
+                <div className="min-h-screen flex flex-col font-body text-gray-800">
+                    {showConfetti && <Confetti />}
+                    
+                    {/* HEADER */}
+                    <header className="bg-white shadow-md p-4 flex justify-between items-center z-20 relative">
+                        <div className="flex items-center gap-4">
+                            <div className="bg-edu-blue text-white p-3 rounded-full shadow-lg">
+                                <i className="fa-solid fa-school text-2xl"></i>
+                            </div>
+                            <div>
+                                <h1 className="font-display font-bold text-2xl text-gray-800">École Dollard</h1>
+                                <p className="text-sm font-semibold text-gray-500 uppercase tracking-wider">Évaluation mathématique 2 - Étape 1 (4e année)</p>
+                            </div>
+                        </div>
+                        <div className="flex items-center gap-4 bg-gray-100 px-4 py-2 rounded-xl">
+                            <span className="font-bold text-gray-500 text-sm">Progression</span>
+                            <div className="w-48 h-3 bg-gray-300 rounded-full overflow-hidden">
+                                <div 
+                                    className="h-full bg-gradient-to-r from-edu-blue to-edu-purple transition-all duration-500"
+                                    style={{ width: `${((currentIndex + 1) / evaluationData.length) * 100}%` }}
+                                ></div>
+                            </div>
+                            <span className="font-bold text-edu-purple">{currentIndex + 1} / {evaluationData.length}</span>
+                        </div>
+                    </header>
+
+                    {/* MAIN CONTENT AREA */}
+                    <main className="flex-1 flex flex-col items-center justify-center p-6 max-w-6xl mx-auto w-full">
+                        
+                        {/* CATEGORY & TITLE */}
+                        <div className="text-center mb-6 animate-pop-in">
+                            <span className="inline-block px-4 py-1 rounded-full bg-indigo-100 text-indigo-700 font-bold text-sm mb-2 shadow-sm uppercase tracking-widest">
+                                {q.category}
+                            </span>
+                            <h2 className="font-display text-4xl font-black text-gray-800 drop-shadow-sm">
+                                {q.title}
+                            </h2>
+                        </div>
+
+                        {/* INTERACTIVE CARD */}
+                        <div className="bg-white w-full rounded-[2rem] shadow-2xl border-4 border-white overflow-hidden flex flex-col transition-all duration-300 relative">
+                            
+                            {/* TABS HEADER */}
+                            <div className="flex bg-gray-50 border-b-2 border-gray-100 p-2 gap-2 overflow-x-auto">
+                                {tabs.map(tab => (
+                                    <button
+                                        key={tab.id}
+                                        onClick={() => handleTabClick(tab.id)}
+                                        className={`tab-btn flex-1 min-w-[140px] flex flex-col items-center justify-center py-3 px-2 rounded-xl font-bold transition-all
+                                            ${activeTab === tab.id ? `${tab.color} text-white shadow-lg` : 'bg-white text-gray-500 hover:bg-gray-100'}`}
+                                    >
+                                        <i className={`fa-solid ${tab.icon} text-xl mb-1`}></i>
+                                        <span className="text-sm">{tab.title}</span>
+                                    </button>
+                                ))}
+                            </div>
+
+                            {/* TAB CONTENT */}
+                            <div className={`p-8 min-h-[300px] flex flex-col justify-center items-center text-center animate-pop-in ${tabs[activeTab].light}`}>
+                                <div className={`text-xl md:text-2xl font-medium ${tabs[activeTab].text} max-w-3xl leading-relaxed`}>
+                                    
+                                    {activeTab === 0 && (
+                                        <div className="flex flex-col items-center">
+                                            <i className="fa-solid fa-flag text-5xl mb-4 opacity-50 animate-bounce-slight"></i>
+                                            <p>{q.mission}</p>
+                                        </div>
+                                    )}
+
+                                    {activeTab === 1 && (
+                                        <div className="flex flex-col items-center">
+                                            <i className="fa-solid fa-box-open text-5xl mb-4 opacity-50 animate-float"></i>
+                                            <div className="bg-white p-6 rounded-2xl shadow-sm border border-yellow-200 text-left w-full">
+                                                {q.sais}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {activeTab === 2 && (
+                                        <div className="flex flex-col items-center">
+                                            <i className="fa-solid fa-chess-knight text-5xl mb-4 opacity-50"></i>
+                                            <div className="bg-white p-6 rounded-2xl shadow-sm border border-purple-200 text-left w-full">
+                                                {q.strategie}
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {activeTab === 3 && (
+                                        <div className="flex flex-col items-center w-full">
+                                            <i className="fa-solid fa-calculator text-5xl mb-4 opacity-50"></i>
+                                            <div className="bg-white p-6 rounded-2xl shadow-sm border border-pink-200 text-left w-full font-mono text-lg">
+                                                {q.demarche}
+                                            </div>
+                                            {q.astuce && (
+                                                <div className="mt-4 p-4 bg-orange-100 text-orange-800 rounded-xl border border-orange-300 flex items-start gap-3 w-full text-left text-base shadow-sm">
+                                                    <i className="fa-solid fa-triangle-exclamation text-2xl mt-1 animate-pulse"></i>
+                                                    <p><b>Astuce du prof :</b> {q.astuce}</p>
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
+
+                                    {activeTab === 4 && (
+                                        <div className="flex flex-col items-center w-full">
+                                            <div className="bg-white p-8 rounded-3xl shadow-xl border-4 border-green-300 w-full animate-pop-in">
+                                                <i className="fa-solid fa-star text-5xl text-yellow-400 mb-4 animate-spin" style={{animationDuration: '3s'}}></i>
+                                                {q.reponse}
+                                            </div>
+                                            {q.visual && <VisuelsSVG type={q.visual} />}
+                                        </div>
+                                    )}
+
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* NAVIGATION BUTTONS */}
+                        <div className="flex justify-between w-full mt-8">
+                            <button 
+                                onClick={prevQuestion}
+                                disabled={currentIndex === 0}
+                                className={`flex items-center gap-3 px-6 py-3 rounded-full font-bold text-lg shadow-lg transition-all ${currentIndex === 0 ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'bg-white text-edu-blue hover:scale-105 hover:bg-blue-50 border-2 border-edu-blue'}`}
+                            >
+                                <i className="fa-solid fa-arrow-left"></i> Précédent
+                            </button>
+                            <button 
+                                onClick={nextQuestion}
+                                disabled={currentIndex === evaluationData.length - 1}
+                                className={`flex items-center gap-3 px-8 py-3 rounded-full font-bold text-lg shadow-xl transition-all ${currentIndex === evaluationData.length - 1 ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'bg-edu-blue text-white hover:scale-105 hover:bg-blue-600 border-b-4 border-blue-800 active:border-b-0 active:translate-y-1'}`}
+                            >
+                                Suivant <i className="fa-solid fa-arrow-right animate-bounce-slight" style={{animationDirection: 'alternate'}}></i>
+                            </button>
+                        </div>
+
+                    </main>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
